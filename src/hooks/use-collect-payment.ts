@@ -14,7 +14,7 @@ interface CollectPaymentInput {
   reference?: string;
   /** Screenshot of the payment — required for UPI. */
   photo?: File;
-  /** The cashier's Employee, recorded as custom_collected_by. */
+  /** The cashier's Employee, recorded as custom_collected_by (UPI only). */
   collectedBy?: string;
 }
 

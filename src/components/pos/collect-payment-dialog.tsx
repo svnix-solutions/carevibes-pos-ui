@@ -63,7 +63,7 @@ export function CollectPaymentDialog({
         amount,
         reference: reference.trim() || undefined,
         photo: (mode === UPI_MODE && proof) || undefined,
-        collectedBy: posContext?.employee ?? undefined,
+        collectedBy: (mode === UPI_MODE && posContext?.employee) || undefined,
       });
       toast.success(`${formatCurrency(amount)} received by ${mode}`);
       onOpenChange(false);
