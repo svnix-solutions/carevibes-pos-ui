@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { erpnext, ERPNEXT_COMPANY } from "@/lib/erpnext/client";
 import { clinicToday } from "@/lib/date";
 import { calculateTotals, round2 } from "@/lib/cart/calculations";
+import { attachPhoto } from "@/lib/photo";
+import { UPI_MODE } from "@/hooks/use-pos-context";
 import type {
   AppliedCoupon,
   CartDiscount,
@@ -136,6 +138,10 @@ export function useCreateOrder() {
       taxTemplate,
       taxRows,
     }) => {
+      if (!payLater && payments.some((p) => p.method === UPI_MODE && !(p.reference && p.photo))) {
+        throw new Error("Enter the UPI reference and add the payment screenshot for each UPI payment");
+      }
+
       // Clinic's calendar day — a 2 AM sale must not be booked to yesterday (UTC).
       const today = clinicToday();
       const totals = calculateTotals(items, {
@@ -216,10 +222,22 @@ export function useCreateOrder() {
             payments: payments.map((p) => ({
               mode_of_payment: p.method,
               amount: p.amount,
+              ...(p.reference && { reference_no: p.reference }),
             })),
           }),
         }
       );
+
+      // UPI screenshots go on the invoice while it's still a draft, so a
+      // failed upload stops the sale instead of leaving a UPI payment unproven.
+      for (const [i, p] of payments.entries()) {
+        if (payLater || !p.photo) continue;
+        await attachPhoto(
+          p.photo,
+          { doctype: "Sales Invoice", name: salesInvoice.name },
+          `payment-${salesInvoice.name}-${i + 1}.jpg`
+        );
+      }
 
       // Step 4: Submit Sales Invoice (with retry for TimestampMismatchError)
       await erpnext.submitDoc("Sales Invoice", salesInvoice.name);

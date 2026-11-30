@@ -1,3 +1,5 @@
+import { erpnext } from "@/lib/erpnext/client";
+
 /**
  * A photo shrunk for upload: longest side ≤ 1600px, JPEG, as base64 without
  * the data: prefix. The app's host caps a request at 6 MB and base64 adds a
@@ -26,4 +28,25 @@ export async function photoToBase64(file: Blob): Promise<string> {
     reader.onerror = () => reject(new Error("Couldn't read that photo"));
     reader.readAsDataURL(blob);
   });
+}
+
+/**
+ * Attach a photo to a document as a private File and return its file_url.
+ * Sent as base64 because the ERPNext proxy only forwards JSON, not multipart.
+ */
+export async function attachPhoto(
+  file: Blob,
+  to: { doctype: string; name: string; field?: string },
+  fileName: string
+): Promise<string> {
+  const f = await erpnext.createDoc<{ file_url: string }>("File", {
+    file_name: fileName,
+    attached_to_doctype: to.doctype,
+    attached_to_name: to.name,
+    ...(to.field && { attached_to_field: to.field }),
+    is_private: 1,
+    content: await photoToBase64(file),
+    decode: true,
+  });
+  return f.file_url;
 }
