@@ -3,6 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { erpnext } from "@/lib/erpnext/client";
 import { clinicToday } from "@/lib/date";
+import { attachPhoto } from "@/lib/photo";
+import { UPI_MODE } from "@/hooks/use-pos-context";
 import type { ERPNextSalesInvoice } from "@/types/erpnext";
 
 interface CollectPaymentInput {
@@ -10,19 +12,23 @@ interface CollectPaymentInput {
   modeOfPayment: string;
   amount: number;
   reference?: string;
+  /** Screenshot of the payment — required for UPI. */
+  photo?: File;
 }
 
 /**
  * Settle (all or part of) a pay-later invoice with a Payment Entry. When the
  * invoice becomes fully paid, ERPNext's "Doctor Margin on Payment" script
  * books the doctor's margin; a "Doctor Cash" payment is also recorded against
- * the doctor.
+ * the doctor. A UPI payment's screenshot goes on custom_payment_proof, as the
+ * phlebo app does for payments taken at home.
  */
 export function useCollectPayment() {
   const queryClient = useQueryClient();
 
   return useMutation<{ name: string }, Error, CollectPaymentInput>({
-    mutationFn: async ({ invoice, modeOfPayment, amount, reference }) => {
+    mutationFn: async ({ invoice, modeOfPayment, amount, reference, photo }) => {
+      if (modeOfPayment === UPI_MODE && !photo) throw new Error("Add the payment screenshot");
       const { message } = await erpnext.callMethod<{ message: { account: string } }>(
         "erpnext.accounts.doctype.sales_invoice.sales_invoice.get_bank_cash_account",
         { mode_of_payment: modeOfPayment, company: invoice.company }
@@ -52,6 +58,11 @@ export function useCollectPayment() {
           },
         ],
       });
+      if (photo) {
+        const proof = { doctype: "Payment Entry", name: pe.name, field: "custom_payment_proof" };
+        const url = await attachPhoto(photo, proof, `payment-${pe.name}.jpg`);
+        await erpnext.updateDoc("Payment Entry", pe.name, { custom_payment_proof: url });
+      }
       await erpnext.submitDoc("Payment Entry", pe.name);
       return pe;
     },

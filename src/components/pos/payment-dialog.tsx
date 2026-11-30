@@ -25,9 +25,10 @@ import {
   isSettled,
 } from "@/lib/cart/calculations";
 import { PaymentNumpad } from "./payment-numpad";
-import { DOCTOR_CASH_MODE, useDoctorAllowsCash, usePosContext } from "@/hooks/use-pos-context";
+import { DOCTOR_CASH_MODE, UPI_MODE, useDoctorAllowsCash, usePosContext } from "@/hooks/use-pos-context";
 import { homeCollectionFor } from "@/lib/cart/collection";
 import { InvoiceView } from "./invoice-view";
+import { PaymentProofInput } from "./payment-proof-input";
 import type { PaymentLine, PaymentMethod } from "@/lib/cart/types";
 
 interface PaymentDialogProps {
@@ -81,6 +82,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
   const currentMode = modes.find((m) => m.mode === currentMethod);
   const [amountInput, setAmountInput] = useState("");
   const [reference, setReference] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [orderResult, setOrderResult] = useState<CreateOrderResult | null>(null);
   const [billedPayLater, setBilledPayLater] = useState(false);
@@ -103,13 +105,21 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
   function addPaymentLine() {
     const amount = parseFloat(amountInput);
     if (!amount || amount <= 0) return;
+    if (currentMethod === UPI_MODE && !proof) return;
 
     setPaymentLines((prev) => [
       ...prev,
-      { method: currentMethod, type: currentMode?.type, amount, reference: reference || undefined },
+      {
+        method: currentMethod,
+        type: currentMode?.type,
+        amount,
+        reference: reference || undefined,
+        photo: proof ?? undefined,
+      },
     ]);
     setAmountInput("");
     setReference("");
+    setProof(null);
   }
 
   function removePaymentLine(index: number) {
@@ -168,6 +178,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
     setPaymentLines([]);
     setAmountInput("");
     setReference("");
+    setProof(null);
     setShowReceipt(false);
     setOrderResult(null);
     setBilledPayLater(false);
@@ -183,6 +194,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
     setPaymentLines([]);
     setAmountInput("");
     setReference("");
+    setProof(null);
     onOpenChange(false);
   }
 
@@ -276,6 +288,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
                       {line.reference && (
                         <span className="truncate text-xs text-muted-foreground">Ref: {line.reference}</span>
                       )}
+                      {line.photo && <span className="shrink-0 text-xs text-muted-foreground">· screenshot</span>}
                     </div>
                     <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => removePaymentLine(i)}>
                       Remove
@@ -342,13 +355,18 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
                           value={reference}
                           onChange={(e) => setReference(e.target.value)}
                         />
+                        {m.mode === UPI_MODE && <PaymentProofInput value={proof} onChange={setProof} />}
                       </>
                     )}
                     <div className="flex gap-2">
                       <Button variant="outline" className="h-10 flex-1" onClick={handleFullAmount}>
                         Full Amount
                       </Button>
-                      <Button className="h-10 flex-1" onClick={addPaymentLine}>
+                      <Button
+                        className="h-10 flex-1"
+                        disabled={m.mode === UPI_MODE && !proof}
+                        onClick={addPaymentLine}
+                      >
                         Add {m.mode}
                       </Button>
                     </div>

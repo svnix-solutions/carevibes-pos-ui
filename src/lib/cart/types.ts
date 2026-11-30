@@ -56,6 +56,8 @@ export interface PaymentLine {
   type?: "Cash" | "Bank" | "General" | "Phone";
   amount: number;
   reference?: string;
+  /** Screenshot of the payment — required for UPI. */
+  photo?: File;
 }
 
 /** Resolved money for a single cart line, at the precision ERPNext books at. */

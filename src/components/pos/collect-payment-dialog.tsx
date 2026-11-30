@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { erpnext } from "@/lib/erpnext/client";
 import { formatCurrency } from "@/lib/cart/calculations";
-import { DOCTOR_CASH_MODE, useDoctorAllowsCash, usePosContext } from "@/hooks/use-pos-context";
+import { DOCTOR_CASH_MODE, UPI_MODE, useDoctorAllowsCash, usePosContext } from "@/hooks/use-pos-context";
 import { useCollectPayment } from "@/hooks/use-collect-payment";
 import { cn } from "@/lib/utils";
+import { PaymentProofInput } from "./payment-proof-input";
 import type { ERPNextSalesInvoice } from "@/types/erpnext";
 
 /** The doctor on the bill (Sales Order.custom_doctor), if any. */
@@ -50,12 +51,19 @@ export function CollectPaymentDialog({
   const mode = modes.some((m) => m.mode === picked) ? picked : (modes.find((m) => m.default) ?? modes[0])?.mode ?? "";
   const [amountInput, setAmountInput] = useState(outstanding.toFixed(2));
   const [reference, setReference] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const amount = Number(amountInput) || 0;
-  const valid = amount > 0 && amount <= outstanding + 0.005 && Boolean(mode);
+  const valid = amount > 0 && amount <= outstanding + 0.005 && Boolean(mode) && (mode !== UPI_MODE || Boolean(proof));
 
   async function handleCollect() {
     try {
-      await collect.mutateAsync({ invoice, modeOfPayment: mode, amount, reference: reference.trim() || undefined });
+      await collect.mutateAsync({
+        invoice,
+        modeOfPayment: mode,
+        amount,
+        reference: reference.trim() || undefined,
+        photo: (mode === UPI_MODE && proof) || undefined,
+      });
       toast.success(`${formatCurrency(amount)} received by ${mode}`);
       onOpenChange(false);
     } catch (err) {
@@ -122,6 +130,7 @@ export function CollectPaymentDialog({
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />
+            {mode === UPI_MODE && <PaymentProofInput value={proof} onChange={setProof} />}
             <Button className="h-12 w-full" disabled={!valid || collect.isPending} onClick={handleCollect}>
               {collect.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Record {formatCurrency(amount)}

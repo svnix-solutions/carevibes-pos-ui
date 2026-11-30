@@ -53,3 +53,6 @@ export function useDoctorAllowsCash(doctor: string | null | undefined) {
     staleTime: 5 * 60 * 1000,
   });
 }
+
+/** UPI payments need a screenshot of the patient's payment as proof. */
+export const UPI_MODE = "UPI";
