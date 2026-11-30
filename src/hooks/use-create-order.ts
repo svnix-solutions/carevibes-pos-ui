@@ -138,8 +138,8 @@ export function useCreateOrder() {
       taxTemplate,
       taxRows,
     }) => {
-      if (!payLater && payments.some((p) => p.method === UPI_MODE && !p.photo)) {
-        throw new Error("Add the payment screenshot for each UPI payment");
+      if (!payLater && payments.some((p) => p.method === UPI_MODE && !(p.reference && p.photo))) {
+        throw new Error("Enter the UPI reference and add the payment screenshot for each UPI payment");
       }
 
       // Clinic's calendar day — a 2 AM sale must not be booked to yesterday (UTC).
@@ -222,6 +222,7 @@ export function useCreateOrder() {
             payments: payments.map((p) => ({
               mode_of_payment: p.method,
               amount: p.amount,
+              ...(p.reference && { reference_no: p.reference }),
             })),
           }),
         }

@@ -53,7 +53,7 @@ export function CollectPaymentDialog({
   const [reference, setReference] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const amount = Number(amountInput) || 0;
-  const valid = amount > 0 && amount <= outstanding + 0.005 && Boolean(mode) && (mode !== UPI_MODE || Boolean(proof));
+  const valid = amount > 0 && amount <= outstanding + 0.005 && Boolean(mode) && (mode !== UPI_MODE || Boolean(reference.trim() && proof));
 
   async function handleCollect() {
     try {
@@ -63,6 +63,7 @@ export function CollectPaymentDialog({
         amount,
         reference: reference.trim() || undefined,
         photo: (mode === UPI_MODE && proof) || undefined,
+        collectedBy: posContext?.employee ?? undefined,
       });
       toast.success(`${formatCurrency(amount)} received by ${mode}`);
       onOpenChange(false);
@@ -126,7 +127,7 @@ export function CollectPaymentDialog({
               <p className="text-xs text-destructive">More than the outstanding amount.</p>
             )}
             <Input
-              placeholder={`${mode} reference (optional)`}
+              placeholder={mode === UPI_MODE ? "UPI reference (UTR)" : `${mode} reference (optional)`}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
             />

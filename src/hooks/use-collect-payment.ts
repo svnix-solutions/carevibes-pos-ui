@@ -14,6 +14,8 @@ interface CollectPaymentInput {
   reference?: string;
   /** Screenshot of the payment — required for UPI. */
   photo?: File;
+  /** The cashier's Employee, recorded as custom_collected_by. */
+  collectedBy?: string;
 }
 
 /**
@@ -27,8 +29,10 @@ export function useCollectPayment() {
   const queryClient = useQueryClient();
 
   return useMutation<{ name: string }, Error, CollectPaymentInput>({
-    mutationFn: async ({ invoice, modeOfPayment, amount, reference, photo }) => {
-      if (modeOfPayment === UPI_MODE && !photo) throw new Error("Add the payment screenshot");
+    mutationFn: async ({ invoice, modeOfPayment, amount, reference, photo, collectedBy }) => {
+      if (modeOfPayment === UPI_MODE && !(reference && photo)) {
+        throw new Error("Enter the UPI reference and add the payment screenshot");
+      }
       const { message } = await erpnext.callMethod<{ message: { account: string } }>(
         "erpnext.accounts.doctype.sales_invoice.sales_invoice.get_bank_cash_account",
         { mode_of_payment: modeOfPayment, company: invoice.company }
@@ -50,6 +54,7 @@ export function useCollectPayment() {
         // Required for bank-type modes; the invoice number keeps it traceable.
         reference_no: reference || invoice.name,
         reference_date: today,
+        ...(collectedBy && { custom_collected_by: collectedBy }),
         references: [
           {
             reference_doctype: "Sales Invoice",

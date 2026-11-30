@@ -12,6 +12,8 @@ export interface PosPaymentMode {
 export interface PosContext {
   pos_profile: string | null;
   payment_modes: PosPaymentMode[];
+  /** The user's active Employee, recorded as who collected a payment. */
+  employee: string | null;
 }
 
 /**
@@ -54,5 +56,5 @@ export function useDoctorAllowsCash(doctor: string | null | undefined) {
   });
 }
 
-/** UPI payments need a screenshot of the patient's payment as proof. */
+/** UPI payments need the UPI reference (UTR) and a screenshot as proof. */
 export const UPI_MODE = "UPI";

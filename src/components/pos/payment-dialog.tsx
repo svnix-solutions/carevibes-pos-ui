@@ -105,7 +105,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
   function addPaymentLine() {
     const amount = parseFloat(amountInput);
     if (!amount || amount <= 0) return;
-    if (currentMethod === UPI_MODE && !proof) return;
+    if (currentMethod === UPI_MODE && !(reference.trim() && proof)) return;
 
     setPaymentLines((prev) => [
       ...prev,
@@ -113,7 +113,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
         method: currentMethod,
         type: currentMode?.type,
         amount,
-        reference: reference || undefined,
+        reference: reference.trim() || undefined,
         photo: proof ?? undefined,
       },
     ]);
@@ -351,7 +351,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
                           onChange={(e) => setAmountInput(e.target.value)}
                         />
                         <Input
-                          placeholder={`${m.mode} reference (optional)`}
+                          placeholder={m.mode === UPI_MODE ? "UPI reference (UTR)" : `${m.mode} reference (optional)`}
                           value={reference}
                           onChange={(e) => setReference(e.target.value)}
                         />
@@ -364,7 +364,7 @@ export function PaymentDialog({ open, onOpenChange }: PaymentDialogProps) {
                       </Button>
                       <Button
                         className="h-10 flex-1"
-                        disabled={m.mode === UPI_MODE && !proof}
+                        disabled={m.mode === UPI_MODE && !(reference.trim() && proof)}
                         onClick={addPaymentLine}
                       >
                         Add {m.mode}

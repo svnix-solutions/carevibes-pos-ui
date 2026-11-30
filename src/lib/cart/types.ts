@@ -55,6 +55,7 @@ export interface PaymentLine {
   /** Mode of Payment type — "Cash" tenders can give change. */
   type?: "Cash" | "Bank" | "General" | "Phone";
   amount: number;
+  /** UPI reference (UTR) or card slip number — required for UPI. */
   reference?: string;
   /** Screenshot of the payment — required for UPI. */
   photo?: File;

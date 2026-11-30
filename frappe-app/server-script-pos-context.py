@@ -10,8 +10,9 @@
 # Endpoint:
 #   GET /api/method/pos_context
 #
-# Returns the POS Profile that applies to the logged-in user and the payment
-# modes it allows — this is how payment modes are switched on/off per POS
+# Returns the POS Profile that applies to the logged-in user, the payment
+# modes it allows, and the user's active Employee (recorded as who collected a
+# payment) — this is how payment modes are switched on/off per POS
 # user: edit the profile's Payment Methods, and its Applicable for Users.
 #
 # Resolution: a profile that lists the user wins (the one marked Default if
@@ -44,7 +45,9 @@ for name in candidates:
 
 profile_name = chosen or fallback
 
-result = {"pos_profile": None, "payment_modes": []}
+employee = frappe.db.get_value("Employee", {"user_id": user, "status": "Active"}, "name")
+
+result = {"pos_profile": None, "payment_modes": [], "employee": employee}
 if profile_name:
     rows = frappe.get_all(
         "POS Payment Method",
@@ -57,6 +60,6 @@ if profile_name:
         mop = frappe.db.get_value("Mode of Payment", r.mode_of_payment, ["type", "enabled"], as_dict=True)
         if mop and mop.enabled:
             modes.append({"mode": r.mode_of_payment, "type": mop.type, "default": r.default})
-    result = {"pos_profile": profile_name, "payment_modes": modes}
+    result = {"pos_profile": profile_name, "payment_modes": modes, "employee": employee}
 
 frappe.response["message"] = result
