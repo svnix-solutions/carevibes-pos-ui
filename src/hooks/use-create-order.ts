@@ -185,6 +185,9 @@ export function useCreateOrder() {
           // The POS never makes Delivery Notes, so the order is complete once
           // billed. Without this it waits for a delivery and shows Overdue.
           skip_delivery_note: 1,
+          // Which patient the order is for. The phlebo collection scripts read
+          // it, and otherwise have to guess the patient from the customer.
+          custom_patient: patient.name,
           ...(doctor && { custom_doctor: doctor }),
           ...(lab && { custom_lab: lab }),
           ...taxFields,
@@ -202,6 +205,9 @@ export function useCreateOrder() {
         "Sales Invoice",
         {
           customer: patient.customer,
+          // Healthcare's patient link: the invoice print format reads the
+          // patient's age and gender through it.
+          patient: patient.name,
           company: ERPNEXT_COMPANY,
           posting_date: today,
           // Marks it as a POS bill for the Orders screen, paid or not.
